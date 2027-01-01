@@ -1,53 +1,47 @@
-# Breast Cancer Detection
+# Breast Cancer Detection from Histology Images
 
-This project provides a comprehensive pipeline for breast cancer detection using deep learning and transfer learning techniques. The workflow is implemented in the `BreastCanerDetection.ipynb` notebook and leverages several state-of-the-art models for image classification.
+Classifies breast tissue microscope images from the BreaKHis dataset as benign or malignant. The notebook compares a CNN built from scratch with four ImageNet pretrained models, and handles class imbalance with class weights and a custom focal loss.
 
-## Features
+## Results
 
-- **Dataset Preparation:** Automated splitting of the BreaKHis dataset into train, validation, and test sets.
-- **Data Augmentation:** Extensive augmentation strategies to improve model generalization.
-- **Model Architectures:** 
-  - Custom CNN
-  - Transfer learning with ResNet50, MobileNet, VGG16
-  - EfficientNetB0 with fine-tuning
-  - Vision Transformer (ViT) integration (experimental)
-- **Imbalanced Data Handling:** Class weighting and custom focal loss.
-- **Training Utilities:** Early stopping, learning rate scheduling, and training history visualization.
-- **Evaluation Metrics:** Accuracy, ROC-AUC, F1 Score, and detailed classification reports.
-- **Model Comparison:** Visualization of accuracy and loss across different models.
+| Model | Result |
+|---|---|
+| **MobileNet**, ImageNet weights | **97.5% test accuracy** |
+| ResNet50, ImageNet weights, frozen base | 94.9% test accuracy |
+| EfficientNetB0, last 50 layers fine tuned, focal loss and class weights | about 93% validation accuracy, validation AUC 0.98 |
+| VGG16, ImageNet weights | 55.3% test accuracy |
+| CNN from scratch | 61% test accuracy, only by predicting every image as malignant (ROC AUC 0.50) |
 
-## Usage
+![Train and validation accuracy per model](assets/model_accuracy.png)
 
-1. **Dataset Setup:**  
+What this shows:
 
-   Place the BreaKHis dataset in the specified directory structure:
-   dataset/
-   ├── train/ 
-   ├── val/ 
-   └── test/
+- Transfer learning wins by a wide margin with about 7,500 training images.
+- Accuracy alone can mislead. The scratch CNN looks like 61% but never predicts benign, and its ROC AUC of 0.50 gives that away.
+- Pretrained models don't all transfer equally well: VGG16 barely learned in 10 epochs.
 
-The notebook includes code to automate this split.
+## Caveat
 
-2. **Run the Notebook:**  
-Open `BreastCanerDetection.ipynb` in VS Code and execute the cells sequentially.
+The split is made image by image inside each patient's folder, so images from the same patient can appear in both the training and test sets. That makes these scores optimistic. A patient level split is the stricter test, and it's the next thing to run.
 
-3. **Model Training:**  
-- Train custom CNN and transfer learning models.
-- Fine-tune EfficientNetB0 with focal loss for class imbalance.
-- Optionally, experiment with Vision Transformer models.
+## Pipeline
 
-4. **Evaluation & Visualization:**  
-- View classification reports and metrics.
-- Compare model performance using provided plots.
+- **Split**: 70% train, 20% validation, 10% test, per magnification folder
+- **Augmentation**: rotation, shifts, flips and zoom
+- **Models**: scratch CNN, ResNet50, MobileNet, VGG16, EfficientNetB0
+- **Imbalance**: class weights and a custom focal loss
+- **Training**: early stopping, and learning rate reduction when validation loss stalls
+- **Metrics**: accuracy, ROC AUC, F1 score and classification reports
 
-## Requirements
+## Run it
 
-- Python 3.8+
-- TensorFlow 2.x
-- scikit-learn
-- matplotlib
-- transformers (for ViT, optional)
+1. Download the BreaKHis dataset and point the dataset paths in the notebook at it. The first cells can split it for you.
+2. Install the dependencies:
+   ```bash
+   pip install tensorflow scikit-learn matplotlib
+   ```
+3. Open `BreastCanerDetection.ipynb` and run the cells in order.
 
-Install dependencies:
-```bash
-pip install tensorflow scikit-learn matplotlib transformers
+## Tech
+
+Python, TensorFlow and Keras, scikit-learn, Matplotlib
